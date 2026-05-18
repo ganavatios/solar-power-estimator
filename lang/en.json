@@ -100,6 +100,8 @@
   "shareCopy": "Copy link",
   "shareCopied": "✅ Copied!",
   "shareMessage": "Calculate your solar savings with this tool: ",
+  "resultCO2": "CO₂ avoided",
+  "resultCO2Source": "Spanish grid emission factor (REE)",
   "labelInstallation": "Installation",
   "labelProduction": "Estimated production",
   "labelSavings": "Estimated savings",

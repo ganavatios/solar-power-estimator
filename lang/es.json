@@ -100,6 +100,8 @@
   "shareCopy": "Copiar enlace",
   "shareCopied": "✅ ¡Copiado!",
   "shareMessage": "Calcula tu ahorro solar con esta herramienta: ",
+  "resultCO2": "CO₂ evitado",
+  "resultCO2Source": "Factor emisión red española (REE)",
   "labelInstallation": "Instalación",
   "labelProduction": "Producción estimada",
   "labelSavings": "Ahorro estimado",

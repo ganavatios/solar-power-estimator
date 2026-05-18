@@ -159,6 +159,7 @@ export default function Calculator({ lang }) {
       setProgress(100); setProgressMsg(t.completed)
       setResults({
         annualKWh, monthlyKWh, irradiance, pricePerKWh, priceSource, annualSavings: annualKWh * pricePerKWh,
+        co2Avoided: Math.round(annualKWh * 0.22),
         snapLat: selectedLat, snapLng: selectedLng, snapPower: panelPower,
         snapTilt: tilt, snapAzimuth: azimuth, snapLoss: systemLoss,
       })
@@ -485,8 +486,22 @@ export default function Calculator({ lang }) {
                     </div>
                   </div>
                 )}
+                <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 text-center">
+                  <p className="text-xs text-emerald-600 mb-1">{t.resultCO2}</p>
+                  <div className="flex items-baseline justify-center gap-1">
+                    <span className="text-lg font-bold text-emerald-800 tabular-nums">
+                      {results.co2Avoided >= 1000
+                        ? (results.co2Avoided / 1000).toFixed(2)
+                        : results.co2Avoided}
+                    </span>
+                    <span className="text-xs text-emerald-600">
+                      {results.co2Avoided >= 1000 ? 't' : 'kg'}/año
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-emerald-500 mt-1 leading-tight">{t.resultCO2Source}</p>
+                </div>
                 <button onClick={shareChallenge}
-                  className="flex-1 bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-2xl transition-colors text-xs flex flex-col items-center justify-center gap-1 shadow-sm py-3 min-h-[64px]">
+                  className="bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-2xl transition-colors text-xs flex flex-col items-center justify-center gap-1 shadow-sm py-3 min-h-[52px]">
                   <span className="text-center leading-tight px-2">{challengeCopied ? t.challengeLinkCopied : t.labelChallengeBtn}</span>
                 </button>
                 <div className="bg-white rounded-2xl border border-gray-100 p-3">
