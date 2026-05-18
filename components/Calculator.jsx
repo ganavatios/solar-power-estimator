@@ -458,22 +458,33 @@ export default function Calculator({ lang }) {
               </p>
             </div>
 
-            {/* Row 2: Installation (left ~50%) | Radiation + Share + PVGIS (right) */}
-            <div className="flex gap-3 items-stretch">
-              <div className="w-1/2 flex-shrink-0 bg-gray-100 rounded-2xl p-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">{t.labelInstallation}</p>
-                <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm">
-                  <div className="text-gray-500">{t.resultLocation}</div>
-                  <div className="font-medium text-gray-800 text-right tabular-nums">{results.snapLat.toFixed(4)}°, {results.snapLng.toFixed(4)}°</div>
-                  <div className="text-gray-500">{t.resultInstalledPower}</div>
-                  <div className="font-medium text-gray-800 text-right">{results.snapPower} Wp</div>
-                  <div className="text-gray-500">{t.tilt.split(' (')[0]}</div>
-                  <div className="font-medium text-gray-800 text-right">{results.snapTilt}°</div>
-                  <div className="text-gray-500">{t.azimuth.split(' (')[0]}</div>
-                  <div className="font-medium text-gray-800 text-right">{results.snapAzimuth}°</div>
-                  <div className="text-gray-500">{t.systemLoss.split(' (')[0]}</div>
-                  <div className="font-medium text-gray-800 text-right">{results.snapLoss}%</div>
+            {/* Row 2: Installation + Share (left ~50%) | Radiation + CO₂ + PVGIS (right) */}
+            <div className="flex gap-3 items-start">
+              <div className="w-1/2 flex-shrink-0 flex flex-col gap-3">
+                <div className="bg-gray-100 rounded-2xl p-3">
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t.labelInstallation}</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div className="col-span-2 bg-white rounded-xl p-2 text-center">
+                      <p className="text-[10px] text-gray-400">{t.snapLabelLocation}</p>
+                      <p className="text-xs font-bold text-gray-600 tabular-nums">{results.snapLat.toFixed(4)}°, {results.snapLng.toFixed(4)}°</p>
+                    </div>
+                    {[
+                      { label: t.snapLabelPower,   value: `${results.snapPower} Wp` },
+                      { label: t.snapLabelTilt,    value: `${results.snapTilt}°` },
+                      { label: t.snapLabelAzimuth, value: `${results.snapAzimuth}°` },
+                      { label: t.snapLabelLoss,    value: `${results.snapLoss}%` },
+                    ].map(({ label, value }) => (
+                      <div key={label} className="bg-white rounded-xl p-2 text-center">
+                        <p className="text-[10px] text-gray-400">{label}</p>
+                        <p className="text-sm font-bold text-gray-600 tabular-nums">{value}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
+                <button onClick={shareChallenge}
+                  className="bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-2xl transition-colors text-xs flex flex-col items-center justify-center gap-1 shadow-sm py-3 min-h-[52px]">
+                  <span className="text-center leading-tight px-2">{challengeCopied ? t.challengeLinkCopied : t.labelChallengeBtn}</span>
+                </button>
               </div>
 
               <div className="flex-1 flex flex-col gap-3">
@@ -500,10 +511,6 @@ export default function Calculator({ lang }) {
                   </div>
                   <p className="text-[10px] text-emerald-500 mt-1 leading-tight">{t.resultCO2Source}</p>
                 </div>
-                <button onClick={shareChallenge}
-                  className="bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-2xl transition-colors text-xs flex flex-col items-center justify-center gap-1 shadow-sm py-3 min-h-[52px]">
-                  <span className="text-center leading-tight px-2">{challengeCopied ? t.challengeLinkCopied : t.labelChallengeBtn}</span>
-                </button>
                 <div className="bg-white rounded-2xl border border-gray-100 p-3">
                   <p className="text-xs text-gray-400 mb-2">{t.resultDataSource}</p>
                   <a href={t.pvgisUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline font-medium">
