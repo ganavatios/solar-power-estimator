@@ -19,10 +19,10 @@ export default function Calculator({ lang }) {
 
   const [selectedLat, setSelectedLat] = useState(null)
   const [selectedLng, setSelectedLng] = useState(null)
-  const [panelPower, setPanelPower] = useState(400)
-  const [tilt, setTilt] = useState(30)
-  const [azimuth, setAzimuth] = useState(0)
-  const [systemLoss, setSystemLoss] = useState(14)
+  const [panelPower, setPanelPower] = useState('400')
+  const [tilt, setTilt] = useState('30')
+  const [azimuth, setAzimuth] = useState('0')
+  const [systemLoss, setSystemLoss] = useState('14')
   const [tariffType, setTariffType] = useState('pvpc')
   const [priceFixed, setPriceFixed] = useState(0.13)
   const [pricePunta, setPricePunta] = useState(0.20)
@@ -36,6 +36,7 @@ export default function Calculator({ lang }) {
   const [error, setError] = useState(null)
   const [isGettingLocation, setIsGettingLocation] = useState(false)
   const [challengeCopied, setChallengeCopied] = useState(false)
+  const [installationCost, setInstallationCost] = useState('')
 
   const tramosWeighted = (0.23 * pricePunta + 0.23 * priceLlano + 0.54 * priceValle)
 
@@ -61,11 +62,11 @@ export default function Calculator({ lang }) {
       if (isDraggingTilt.current && tiltRef.current) {
         const rect = tiltRef.current.getBoundingClientRect()
         const angle = Math.round(Math.atan2((rect.bottom - 8) - y, x - (rect.left + 8)) * (180 / Math.PI))
-        setTilt(Math.max(0, Math.min(90, angle)))
+        setTilt(String(Math.max(0, Math.min(90, angle))))
         e.preventDefault()
       }
       if (isDraggingCompass.current && compassRef.current) {
-        setAzimuth(getAzimuth(x, y))
+        setAzimuth(String(getAzimuth(x, y)))
         e.preventDefault()
       }
     }
@@ -102,7 +103,7 @@ export default function Calculator({ lang }) {
 
   async function calculate() {
     if (!selectedLat || !selectedLng) { alert(t.alertSelectLocation); return }
-    if (!panelPower || panelPower <= 0) { alert(t.alertInvalidPower); return }
+    if (!panelPower || Number(panelPower) <= 0) { alert(t.alertInvalidPower); return }
 
     setIsCalculating(true); setResults(null); setError(null); setProgress(0); setPvpcFailed(false)
     setProgressMsg(t.calculating)
@@ -132,7 +133,7 @@ export default function Calculator({ lang }) {
       setProgress(40); setProgressMsg(t.calculating)
       setTimeout(() => { setProgress(60); setProgressMsg(t.processingData) }, 500)
 
-      const params = new URLSearchParams({ lat: selectedLat, lon: selectedLng, peakpower: panelPower / 1000, loss: systemLoss, angle: tilt, aspect: azimuth })
+      const params = new URLSearchParams({ lat: selectedLat, lon: selectedLng, peakpower: Number(panelPower) / 1000, loss: Number(systemLoss), angle: Number(tilt), aspect: Number(azimuth) })
       const pvgisController = new AbortController()
       const pvgisTimer = setTimeout(() => pvgisController.abort(), 15000)
       const pvgisRes = await fetch(`/api/pvgis?${params}`, { signal: pvgisController.signal }).finally(() => clearTimeout(pvgisTimer))
@@ -160,8 +161,9 @@ export default function Calculator({ lang }) {
       setResults({
         annualKWh, monthlyKWh, irradiance, pricePerKWh, priceSource, annualSavings: annualKWh * pricePerKWh,
         co2Avoided: Math.round(annualKWh * 0.22),
-        snapLat: selectedLat, snapLng: selectedLng, snapPower: panelPower,
-        snapTilt: tilt, snapAzimuth: azimuth, snapLoss: systemLoss,
+        snapLat: selectedLat, snapLng: selectedLng, snapPower: Number(panelPower),
+        snapTilt: Number(tilt), snapAzimuth: Number(azimuth), snapLoss: Number(systemLoss),
+        snapInstallationCost: parseFloat(installationCost) || null,
       })
       setTimeout(() => setIsCalculating(false), 500)
     } catch (err) {
@@ -248,75 +250,90 @@ export default function Calculator({ lang }) {
           </div>
         </div>
 
-        {/* Form card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-5">
+        {/* Form: two cards side by side */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t.panelPower}</label>
-            <input type="number" value={panelPower} onChange={(e) => setPanelPower(Number(e.target.value))} step="10"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
-          </div>
+          {/* Instalación card */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-4">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t.labelInstallation}</p>
 
-          {/* Tilt */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t.tilt}</label>
-            <div className="flex gap-4 items-center">
-              <div className="flex-1">
-                <input type="number" value={tilt} onChange={(e) => setTilt(Math.max(0, Math.min(90, Number(e.target.value))))} min="0" max="90"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
-                <p className="text-xs text-gray-400 mt-1">{t.tiltHelp}</p>
-              </div>
-              <div ref={tiltRef}
-                onMouseDown={() => { isDraggingTilt.current = true }}
-                onTouchStart={() => { isDraggingTilt.current = true }}
-                className="w-24 h-24 relative flex-shrink-0 border border-dashed border-gray-200 rounded-xl cursor-grab select-none bg-gray-50" title={t.tiltHelp}>
-                <div className="absolute bg-brand-green rounded"
-                  style={{ width: '75px', height: '4px', bottom: '8px', left: '8px', transform: `rotate(-${tilt}deg)`, transformOrigin: 'left center', cursor: 'grab' }} />
-                <span className="absolute top-2 right-2 text-xs font-bold text-brand-green">{tilt}°</span>
-              </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t.panelPower}</label>
+              <input type="number" value={panelPower} onChange={(e) => setPanelPower(e.target.value)}
+                onBlur={(e) => { const n = Number(e.target.value); if (n > 0) setPanelPower(String(n)) }} step="10"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
             </div>
-          </div>
 
-          {/* Azimuth */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t.azimuth}</label>
-            <div className="flex gap-4 items-center">
-              <div className="flex-1">
-                <input type="number" value={azimuth} onChange={(e) => setAzimuth(Math.max(-180, Math.min(180, Number(e.target.value))))}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
-                <p className="text-xs text-gray-400 mt-1">{t.azimuthHelp}</p>
-              </div>
-              <div ref={compassRef}
-                onClick={(e) => setAzimuth(getAzimuth(e.clientX, e.clientY))}
-                onMouseDown={() => { isDraggingCompass.current = true }}
-                onTouchStart={() => { isDraggingCompass.current = true }}
-                className="w-24 h-24 rounded-full border-2 border-gray-200 relative flex-shrink-0 cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors select-none">
-                <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-gray-400">N</span>
-                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-gray-600">S</span>
-                <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[9px] font-bold text-gray-400">E</span>
-                <span className="absolute left-1 top-1/2 -translate-y-1/2 text-[9px] font-bold text-gray-400">O</span>
-                <div className="absolute top-1/2 left-1/2 flex flex-col items-center pointer-events-none"
-                  style={{ transform: `translate(-50%, 0) rotate(${azimuth}deg)`, transformOrigin: 'center top' }}>
-                  <div className="w-0.5 h-8 bg-brand-green rounded-t" />
-                  <div className="w-0 h-0" style={{ borderLeft: '4px solid transparent', borderRight: '4px solid transparent', borderTop: '7px solid #2d9e4e' }} />
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t.tilt}</label>
+              <div className="flex gap-3 items-center">
+                <div className="flex-1">
+                  <input type="number" value={tilt} onChange={(e) => setTilt(e.target.value)}
+                    onBlur={(e) => setTilt(String(Math.max(0, Math.min(90, Number(e.target.value) || 0))))}
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
+                  <p className="text-xs text-gray-400 mt-1">{t.tiltHelp}</p>
                 </div>
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-brand-green" />
+                <div ref={tiltRef}
+                  onMouseDown={() => { isDraggingTilt.current = true }}
+                  onTouchStart={() => { isDraggingTilt.current = true }}
+                  className="w-24 h-24 relative flex-shrink-0 border border-dashed border-gray-200 rounded-xl cursor-grab select-none bg-gray-50" title={t.tiltHelp}>
+                  <div className="absolute bg-brand-green rounded"
+                    style={{ width: '75px', height: '4px', bottom: '8px', left: '8px', transform: `rotate(-${Math.max(0, Math.min(90, Number(tilt) || 0))}deg)`, transformOrigin: 'left center', cursor: 'grab' }} />
+                  <span className="absolute top-2 right-2 text-xs font-bold text-brand-green">{tilt}°</span>
+                </div>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t.azimuth}</label>
+              <div className="flex gap-3 items-center">
+                <div className="flex-1">
+                  <input type="number" value={azimuth} onChange={(e) => setAzimuth(e.target.value)}
+                    onBlur={(e) => setAzimuth(String(Math.max(-180, Math.min(180, Number(e.target.value) || 0))))}
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
+                  <p className="text-xs text-gray-400 mt-1">{t.azimuthHelp}</p>
+                </div>
+                <div ref={compassRef}
+                  onClick={(e) => setAzimuth(String(getAzimuth(e.clientX, e.clientY)))}
+                  onMouseDown={() => { isDraggingCompass.current = true }}
+                  onTouchStart={() => { isDraggingCompass.current = true }}
+                  className="w-24 h-24 rounded-full border-2 border-gray-200 relative flex-shrink-0 cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors select-none">
+                  <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-gray-400">N</span>
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-gray-600">S</span>
+                  <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[9px] font-bold text-gray-400">E</span>
+                  <span className="absolute left-1 top-1/2 -translate-y-1/2 text-[9px] font-bold text-gray-400">O</span>
+                  <div className="absolute top-1/2 left-1/2 flex flex-col items-center pointer-events-none"
+                    style={{ transform: `translate(-50%, 0) rotate(${Number(azimuth) || 0}deg)`, transformOrigin: 'center top' }}>
+                    <div className="w-0.5 h-8 bg-brand-green rounded-t" />
+                    <div className="w-0 h-0" style={{ borderLeft: '4px solid transparent', borderRight: '4px solid transparent', borderTop: '7px solid #2d9e4e' }} />
+                  </div>
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-brand-green" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t.systemLoss}</label>
+              <input type="number" value={systemLoss} onChange={(e) => setSystemLoss(e.target.value)}
+                onBlur={(e) => { const n = Number(e.target.value); setSystemLoss(String(Math.max(0, Math.min(100, n || 0)))) }}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
+              <p className="text-xs text-gray-400 mt-1">{t.systemLossHelp}</p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t.installationCost}</label>
+              <input type="number" value={installationCost} onChange={(e) => setInstallationCost(e.target.value)}
+                placeholder={t.installationCostPlaceholder} min="0"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
+              <p className="text-xs text-gray-400 mt-1">{t.installationCostHelp}</p>
             </div>
           </div>
 
-          {/* System loss */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t.systemLoss}</label>
-            <input type="number" value={systemLoss} onChange={(e) => setSystemLoss(Number(e.target.value))}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-green/50 focus:border-brand-green" />
-            <p className="text-xs text-gray-400 mt-1">{t.systemLossHelp}</p>
-          </div>
+          {/* Tarifa card */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-4">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t.tariffType}</p>
 
-          {/* Tariff */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">{t.tariffType}</label>
-            <div className="space-y-2">
+            <div className="space-y-3">
               <label className="flex items-start gap-2 cursor-pointer">
                 <input type="radio" name="tariff" value="pvpc" checked={tariffType === 'pvpc'} onChange={() => setTariffType('pvpc')} className="mt-0.5 accent-brand-green" />
                 <div>
@@ -372,12 +389,12 @@ export default function Calculator({ lang }) {
               </div>
             </div>
           </div>
-
-          <button onClick={calculate} disabled={isCalculating}
-            className="w-full bg-brand-green hover:bg-green-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition-colors text-base shadow-sm">
-            {t.calculateBtn}
-          </button>
         </div>
+
+        <button onClick={calculate} disabled={isCalculating}
+          className="w-full bg-brand-green hover:bg-green-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition-colors text-base shadow-sm">
+          {t.calculateBtn}
+        </button>
 
         {/* Progress */}
         {isCalculating && (
@@ -458,36 +475,20 @@ export default function Calculator({ lang }) {
               </p>
             </div>
 
-            {/* Row 2: Installation + Share (left ~50%) | Radiation + CO₂ + PVGIS (right) */}
+            {/* Row 3: Métricas (left) | Parámetros instalación (right) */}
             <div className="flex gap-3 items-start">
-              <div className="w-1/2 flex-shrink-0 flex flex-col gap-3">
-                <div className="bg-gray-100 rounded-2xl p-3">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t.labelInstallation}</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <div className="col-span-2 bg-white rounded-xl p-2 text-center">
-                      <p className="text-[10px] text-gray-400">{t.snapLabelLocation}</p>
-                      <p className="text-xs font-bold text-gray-600 tabular-nums">{results.snapLat.toFixed(4)}°, {results.snapLng.toFixed(4)}°</p>
-                    </div>
-                    {[
-                      { label: t.snapLabelPower,   value: `${results.snapPower} Wp` },
-                      { label: t.snapLabelTilt,    value: `${results.snapTilt}°` },
-                      { label: t.snapLabelAzimuth, value: `${results.snapAzimuth}°` },
-                      { label: t.snapLabelLoss,    value: `${results.snapLoss}%` },
-                    ].map(({ label, value }) => (
-                      <div key={label} className="bg-white rounded-xl p-2 text-center">
-                        <p className="text-[10px] text-gray-400">{label}</p>
-                        <p className="text-sm font-bold text-gray-600 tabular-nums">{value}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <button onClick={shareChallenge}
-                  className="bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-2xl transition-colors text-xs flex flex-col items-center justify-center gap-1 shadow-sm py-3 min-h-[52px]">
-                  <span className="text-center leading-tight px-2">{challengeCopied ? t.challengeLinkCopied : t.labelChallengeBtn}</span>
-                </button>
-              </div>
-
               <div className="flex-1 flex flex-col gap-3">
+                {results.snapInstallationCost && (
+                  <div className="bg-violet-50 border border-violet-100 rounded-2xl p-3 text-center">
+                    <p className="text-xs text-violet-600 mb-1">{t.labelPayback}</p>
+                    <div className="flex items-baseline justify-center gap-1">
+                      <span className="text-lg font-bold text-violet-800 tabular-nums">
+                        {(results.snapInstallationCost / results.annualSavings).toFixed(1)}
+                      </span>
+                      <span className="text-xs text-violet-600">{t.paybackYears}</span>
+                    </div>
+                  </div>
+                )}
                 {results.irradiance > 0 && (
                   <div className="bg-amber-50 border border-amber-100 rounded-2xl p-3 text-center">
                     <p className="text-xs text-amber-600 mb-1">{t.resultSolarRadiation}</p>
@@ -510,6 +511,39 @@ export default function Calculator({ lang }) {
                     </span>
                   </div>
                   <p className="text-[10px] text-emerald-500 mt-1 leading-tight">{t.resultCO2Source}</p>
+                </div>
+                <button onClick={shareChallenge}
+                  className="bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-2xl transition-colors text-xs flex flex-col items-center justify-center gap-1 shadow-sm py-3 min-h-[52px]">
+                  <span className="text-center leading-tight px-2">{challengeCopied ? t.challengeLinkCopied : t.labelChallengeBtn}</span>
+                </button>
+              </div>
+
+              <div className="w-1/2 flex-shrink-0 flex flex-col gap-3">
+                <div className="bg-gray-100 rounded-2xl p-3">
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t.labelInstallation}</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div className="col-span-2 bg-white rounded-xl p-2 text-center">
+                      <p className="text-[10px] text-gray-400">{t.snapLabelLocation}</p>
+                      <p className="text-sm font-bold text-gray-600 tabular-nums">{results.snapLat.toFixed(4)}°, {results.snapLng.toFixed(4)}°</p>
+                    </div>
+                    {[
+                      { label: t.snapLabelPower,   value: `${results.snapPower} Wp` },
+                      { label: t.snapLabelTilt,    value: `${results.snapTilt}°` },
+                      { label: t.snapLabelAzimuth, value: `${results.snapAzimuth}°` },
+                      { label: t.snapLabelLoss,    value: `${results.snapLoss}%` },
+                    ].map(({ label, value }) => (
+                      <div key={label} className="bg-white rounded-xl p-2 text-center">
+                        <p className="text-[10px] text-gray-400">{label}</p>
+                        <p className="text-lg font-bold text-gray-600 tabular-nums">{value}</p>
+                      </div>
+                    ))}
+                    {results.snapInstallationCost && (
+                      <div className="col-span-2 bg-white rounded-xl p-2 text-center">
+                        <p className="text-[10px] text-gray-400">{t.installationCost}</p>
+                        <p className="text-lg font-bold text-gray-600 tabular-nums">{results.snapInstallationCost.toLocaleString()} €</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className="bg-white rounded-2xl border border-gray-100 p-3">
                   <p className="text-xs text-gray-400 mb-2">{t.resultDataSource}</p>
