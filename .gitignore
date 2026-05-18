@@ -24,3 +24,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Next.js
+.next/
+node_modules/
+.env.local
