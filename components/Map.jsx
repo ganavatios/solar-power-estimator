@@ -1,16 +1,42 @@
 import { useEffect, useRef } from 'react'
 
-export default function Map({ onLocationSelect, translations }) {
+export default function Map({ onLocationSelect, externalLocation }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const markerRef = useRef(null)
+  const LRef = useRef(null)
+  const externalLocationRef = useRef(externalLocation)
+  // True while the map click handler is propagating — prevents zoom on self-triggered updates
+  const clickOriginatedRef = useRef(false)
+
+  useEffect(() => {
+    externalLocationRef.current = externalLocation
+  }, [externalLocation])
+
+  function placeMarker(lat, lng, withSmartZoom = false) {
+    if (!mapRef.current || !LRef.current) return
+    if (markerRef.current) {
+      markerRef.current.setLatLng([lat, lng])
+    } else {
+      markerRef.current = LRef.current.marker([lat, lng]).addTo(mapRef.current)
+    }
+    if (withSmartZoom) {
+      const TARGET = 12
+      const currentZoom = mapRef.current.getZoom()
+      const inView = mapRef.current.getBounds().contains([lat, lng])
+      if (!inView || currentZoom < TARGET) {
+        mapRef.current.setView([lat, lng], Math.max(currentZoom, TARGET), { animate: false })
+      }
+    }
+  }
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
 
     import('leaflet').then((L) => {
-      // Guard against double-init in React StrictMode
       if (mapRef.current || containerRef.current?._leaflet_id) return
+
+      LRef.current = L.default
 
       delete L.default.Icon.Default.prototype._getIconUrl
       L.default.Icon.Default.mergeOptions({
@@ -28,6 +54,7 @@ export default function Map({ onLocationSelect, translations }) {
 
       map.on('click', (e) => {
         const { lat, lng } = e.latlng
+        clickOriginatedRef.current = true
         if (markerRef.current) {
           markerRef.current.setLatLng([lat, lng])
         } else {
@@ -37,6 +64,10 @@ export default function Map({ onLocationSelect, translations }) {
       })
 
       mapRef.current = map
+
+      // Apply location if geolocation resolved before Leaflet finished loading
+      const loc = externalLocationRef.current
+      if (loc) placeMarker(loc.lat, loc.lng, true)
     })
 
     return () => {
@@ -44,9 +75,20 @@ export default function Map({ onLocationSelect, translations }) {
         mapRef.current.remove()
         mapRef.current = null
         markerRef.current = null
+        LRef.current = null
       }
     }
   }, [])
+
+  // Only zoom when location comes from outside (geolocation/button), not from map clicks
+  useEffect(() => {
+    if (!externalLocation) return
+    if (clickOriginatedRef.current) {
+      clickOriginatedRef.current = false
+      return
+    }
+    placeMarker(externalLocation.lat, externalLocation.lng, true)
+  }, [externalLocation])
 
   return (
     <div
