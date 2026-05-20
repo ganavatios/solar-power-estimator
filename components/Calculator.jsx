@@ -503,7 +503,7 @@ export default function Calculator({ lang }) {
             </div>
 
             {/* Row 3: Métricas (left) | Parámetros instalación (right) */}
-            <div className="flex gap-3 items-start">
+            <div className="flex gap-3 items-stretch">
               <div className="flex-1 flex flex-col gap-3">
                 {results.snapInstallationCost && (
                   <div className="bg-violet-50 border border-violet-100 rounded-2xl p-3 text-center">
@@ -546,18 +546,18 @@ export default function Calculator({ lang }) {
               </div>
 
               <div className="w-1/2 flex-shrink-0 flex flex-col gap-3">
-                <div className="bg-gray-100 rounded-2xl p-3">
+                <div className="bg-gray-100 rounded-2xl p-3 h-full">
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t.labelInstallation}</p>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <div className="col-span-2 bg-white rounded-xl p-2 text-center">
                       <p className="text-[10px] text-gray-400">{t.snapLabelLocation}</p>
                       <p className="text-sm font-bold text-gray-600 tabular-nums">{results.snapLat.toFixed(4)}°, {results.snapLng.toFixed(4)}°</p>
                     </div>
                     {[
                       { label: t.panelPower,  value: `${results.snapPower} Wp` },
+                      { label: t.systemLoss,  value: `${results.snapLoss}%` },
                       { label: t.tilt,        value: `${results.snapTilt}°` },
                       { label: t.azimuth,     value: `${results.snapAzimuth}°` },
-                      { label: t.systemLoss,  value: `${results.snapLoss}%` },
                     ].map(({ label, value }) => (
                       <div key={label} className="bg-white rounded-xl p-2 text-center">
                         <p className="text-[10px] text-gray-400">{label}</p>
@@ -572,13 +572,16 @@ export default function Calculator({ lang }) {
                     )}
                   </div>
                 </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-3">
-                  <p className="text-xs text-gray-400 mb-2">{t.resultDataSource}</p>
-                  <a href={t.pvgisUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline font-medium">
-                    {t.viewCaseStudy} ↗
-                  </a>
-                </div>
               </div>
+            </div>
+
+            {/* PVGIS — full width, subtle */}
+            <div className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-2 flex items-center justify-between gap-3">
+              <p className="text-[10px] text-gray-400 leading-tight">{t.resultDataSource}</p>
+              <a href={t.pvgisUrl} target="_blank" rel="noopener noreferrer"
+                className="text-[10px] text-gray-400 hover:text-gray-600 hover:underline whitespace-nowrap flex-shrink-0">
+                {t.viewCaseStudy} ↗
+              </a>
             </div>
 
           </div>
