@@ -1,4 +1,13 @@
 {
+  "regions": ["fra1"],
+  "functions": {
+    "pages/api/pvgis.js": {
+      "maxDuration": 30
+    },
+    "pages/api/pvpc-prices.js": {
+      "maxDuration": 15
+    }
+  },
   "headers": [
     {
       "source": "/api/(.*)",

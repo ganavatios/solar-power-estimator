@@ -126,6 +126,10 @@
   "errorTimeout": "Tiempo de espera agotado conectando con PVGIS",
   "errorTimeoutTip": "El servicio PVGIS puede estar saturado o tu conexión es lenta. Espera unos segundos e inténtalo de nuevo.",
   "errorGeneric": "Error al calcular. Revisa tu conexión e inténtalo de nuevo.",
+  "errorPvgisTitle": "No se pueden obtener los datos solares",
+  "errorPvgisBody": "La calculadora necesita conectar con el servicio PVGIS (Comisión Europea) para obtener la radiación solar de tu zona. Sin esta conexión no es posible calcular nada.",
+  "errorPvgisTip": "El servicio puede estar temporalmente saturado o inaccesible. Espera unos minutos e inténtalo de nuevo. Si el problema persiste, prueba más tarde.",
+  "errorPvgisCode": "Código de error",
   "tiltDescription": "Arrastra para ajustar la inclinación",
   "azimuthDescription": "Toca o arrastra para orientar"
 }

@@ -126,6 +126,10 @@
   "errorTimeout": "Connection to PVGIS timed out",
   "errorTimeoutTip": "The PVGIS service may be busy or your connection is slow. Wait a few seconds and try again.",
   "errorGeneric": "Calculation error. Check your connection and try again.",
+  "errorPvgisTitle": "Could not retrieve solar data",
+  "errorPvgisBody": "The calculator needs to connect to the PVGIS service (European Commission) to get solar radiation data for your area. Without this connection, nothing can be calculated.",
+  "errorPvgisTip": "The service may be temporarily overloaded or unavailable. Wait a few minutes and try again. If the problem persists, try later.",
+  "errorPvgisCode": "Error code",
   "tiltDescription": "Tap or drag to adjust",
   "azimuthDescription": "Tap or drag to orient"
 }

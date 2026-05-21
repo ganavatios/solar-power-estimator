@@ -4,7 +4,6 @@ import Image from 'next/image'
 import { useRouter } from 'next/router'
 import esT from '../lang/es.json'
 import enT from '../lang/en.json'
-import versionData from '../public/version.json'
 
 const MapComponent = dynamic(() => import('./Map'), { ssr: false })
 const TRANSLATIONS = { es: esT, en: enT }
@@ -148,7 +147,7 @@ export default function Calculator({ lang }) {
         const err = await pvgisRes.json().catch(() => ({}))
         const msg = err.message || ''
         if (msg.toLowerCase().includes('over the sea')) throw new Error('__OVER_THE_SEA__')
-        throw new Error(`Error HTTP: ${pvgisRes.status} - ${msg || pvgisRes.statusText}`)
+        throw new Error(`__PVGIS_HTTP__:${pvgisRes.status}`)
       }
 
       const data = await pvgisRes.json()
@@ -176,6 +175,8 @@ export default function Calculator({ lang }) {
       setIsCalculating(false)
       if (err.name === 'AbortError' || err.message?.includes('aborted')) {
         setError('__TIMEOUT__')
+      } else if (err.name === 'TypeError') {
+        setError('__PVGIS_NETWORK__')
       } else {
         setError(err.message || '__GENERIC__')
       }
@@ -449,11 +450,20 @@ export default function Calculator({ lang }) {
 
         {/* Error */}
         {error && (
-          <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-5">
+          <div className="bg-white rounded-2xl shadow-sm border border-red-200 p-5">
             {error === '__OVER_THE_SEA__' ? (
               <><p className="font-semibold text-red-600 mb-1">🌊 {t.errorOverTheSea}</p><p className="text-sm text-gray-600">{t.errorOverTheSeaTip}</p></>
             ) : error === '__TIMEOUT__' ? (
               <><p className="font-semibold text-red-600 mb-1">⏱ {t.errorTimeout}</p><p className="text-sm text-gray-600">{t.errorTimeoutTip}</p></>
+            ) : (error.startsWith('__PVGIS_HTTP__') || error === '__PVGIS_NETWORK__') ? (
+              <>
+                <p className="font-semibold text-red-700 mb-2">⚠️ {t.errorPvgisTitle}</p>
+                <p className="text-sm text-gray-700 mb-2">{t.errorPvgisBody}</p>
+                <p className="text-sm text-gray-500">{t.errorPvgisTip}</p>
+                {error.startsWith('__PVGIS_HTTP__') && (
+                  <p className="text-xs text-gray-400 mt-3">{t.errorPvgisCode}: {error.split(':')[1]}</p>
+                )}
+              </>
             ) : (
               <p className="text-sm text-red-600">{t.errorGeneric}</p>
             )}
@@ -610,8 +620,8 @@ export default function Calculator({ lang }) {
         {/* Footer */}
         <footer className="text-center text-xs text-gray-400 py-2 space-y-1">
           <div>
-            <span>{t.versionText} </span><strong>{versionData.version}</strong>
-            {' · '}<span>{t.deployText} </span><span>{versionData.date}</span>
+            <span>{t.versionText} </span><strong>{process.env.NEXT_PUBLIC_VERSION}</strong>
+            {' · '}<span>{t.deployText} </span><span>{process.env.NEXT_PUBLIC_BUILD_DATE}</span>
           </div>
           <div>
             <a href="mailto:info@ganavatios.com" className="text-brand-blue hover:underline">📧 {t.contactText}</a>
