@@ -4,6 +4,15 @@ Calculadora web que estima el ahorro económico de una instalación de paneles s
 
 **Producción:** [www.ganavatios.com](https://www.ganavatios.com)
 
+## Qué hace
+
+- Mapa interactivo para seleccionar ubicación (o geolocalización automática)
+- Widgets gráficos de inclinación y orientación de paneles (drag + tap)
+- Tres modos de tarifa: PVPC con precios reales REE, tramos 2.0TD, o precio fijo personalizado
+- Resultados: producción anual/mensual/diaria, ahorro económico, CO₂ evitado, amortización
+- Botón de reto para compartir tus resultados y comparar con otros
+- Bilingüe ES/EN con redirección automática por idioma del navegador
+
 ## Stack
 
 - [Next.js 14](https://nextjs.org/) (Pages Router) + React 18 + Tailwind CSS
