@@ -188,12 +188,113 @@ export default function Calculator({ lang }) {
   }
 
   async function downloadChart() {
-    if (!modalChartRef.current) return
-    const html2canvas = (await import('html2canvas')).default
-    const canvas = await html2canvas(modalChartRef.current, { backgroundColor: '#ffffff', scale: 2 })
+    if (!results?.monthlyData?.length) return
+
+    const locale = lang === 'es' ? 'es-ES' : 'en-US'
+    const data = results.monthlyData
+    const maxKwh = Math.max(...data.map(m => m.E_m))
+
+    const scale = 2
+    const W = 580
+    const rowH = 24
+    const padX = 20
+    const padTop = 52
+    const monthW = 36
+    const gap = 8
+    const kwhW = 92
+    const eurW = 62
+    const barAreaW = W - padX * 2 - monthW - gap - gap - kwhW - gap - eurW
+    const barX0 = padX + monthW + gap
+    const kwhX = barX0 + barAreaW + gap + kwhW
+    const eurX = kwhX + gap + eurW
+    const sepY = padTop + data.length * rowH + 8
+    const totalsY = sepY + 24
+    const H = totalsY + 56
+
+    const cvs = document.createElement('canvas')
+    cvs.width = W * scale
+    cvs.height = H * scale
+    const ctx = cvs.getContext('2d')
+    ctx.scale(scale, scale)
+
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, W, H)
+
+    ctx.fillStyle = '#374151'
+    ctx.font = 'bold 14px system-ui, "Segoe UI Emoji", sans-serif'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'left'
+    ctx.fillText(t.labelMonthlyHeading, padX, 28)
+
+    // Gradient spans full bar area so every bar shows its proportional slice
+    const grad = ctx.createLinearGradient(barX0, 0, barX0 + barAreaW, 0)
+    grad.addColorStop(0, '#2d9e4e')
+    grad.addColorStop(1, '#2E87AC')
+
+    data.forEach((m, i) => {
+      const kwh = m.E_m
+      const eur = kwh * results.pricePerKWh
+      const monthName = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2024, i, 1))
+      const midY = padTop + i * rowH + rowH / 2
+
+      ctx.fillStyle = '#6b7280'
+      ctx.font = '12px system-ui, sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'right'
+      ctx.fillText(monthName, padX + monthW, midY)
+
+      const bW = Math.max(4, Math.round((kwh / maxKwh) * barAreaW))
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.roundRect(barX0, midY - 7, bW, 14, 2)
+      ctx.fill()
+
+      ctx.fillStyle = '#2563eb'
+      ctx.font = '12px system-ui, sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'right'
+      ctx.fillText(`${kwh.toFixed(2)} kWh`, kwhX, midY)
+
+      ctx.fillStyle = '#2d9e4e'
+      ctx.font = 'bold 12px system-ui, sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'right'
+      ctx.fillText(`${eur.toFixed(2)} €`, eurX, midY)
+    })
+
+    ctx.strokeStyle = '#9ca3af'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(padX, sepY)
+    ctx.lineTo(W - padX, sepY)
+    ctx.stroke()
+
+    ctx.fillStyle = '#1d4ed8'
+    ctx.font = 'bold 14px system-ui, sans-serif'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'right'
+    ctx.fillText(results.annualKWh.toFixed(2), kwhX, totalsY)
+    ctx.font = 'bold 11px system-ui, sans-serif'
+    ctx.fillText(`kWh/${t.year}`, kwhX, totalsY + 18)
+
+    ctx.fillStyle = '#2d9e4e'
+    ctx.font = 'bold 14px system-ui, sans-serif'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'right'
+    ctx.fillText(results.annualSavings.toFixed(2), eurX, totalsY)
+    ctx.font = 'bold 11px system-ui, sans-serif'
+    ctx.fillText(`€/${t.year}`, eurX, totalsY + 18)
+
+    const logoImg = document.createElement('img')
+    logoImg.src = '/logo.png'
+    await new Promise(r => { logoImg.onload = r; logoImg.onerror = r })
+    const logoH = 56
+    const logoW = logoImg.naturalWidth * (logoH / logoImg.naturalHeight)
+    ctx.drawImage(logoImg, W / 2 - logoW / 2, totalsY - 19, logoW, logoH)
+
     const link = document.createElement('a')
-    link.download = 'ganavatios-desglose-mensual.png'
-    link.href = canvas.toDataURL('image/png')
+    link.download = t.downloadFilename
+    link.href = cvs.toDataURL('image/png')
     link.click()
   }
 
@@ -659,58 +760,72 @@ export default function Calculator({ lang }) {
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
             onClick={() => setShowMonthlyModal(false)}>
-            <div className="bg-white rounded-2xl p-5 w-full max-w-lg shadow-2xl"
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden"
               onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-semibold text-gray-700 text-base">📅 {t.labelMonthlyTitle}</h2>
-                <button onClick={() => setShowMonthlyModal(false)}
-                  className="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
-              </div>
 
-              <div ref={modalChartRef} className="bg-white px-1 py-2">
-                {/* Labels row — separate from bars, never overlaps */}
-                <div className="flex gap-2 mb-1">
+              {/* Capturable: título + gráfica + branding */}
+              <div ref={modalChartRef} className="bg-white p-5" style={{ position: 'relative' }}>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-semibold text-gray-700 text-base">{t.labelMonthlyHeading}</h2>
+                  <button onClick={() => setShowMonthlyModal(false)}
+                    className="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+                </div>
+
+                {/* Horizontal bars */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                   {results.monthlyData.map((m, i) => {
                     const kwh = m.E_m
                     const eur = kwh * results.pricePerKWh
+                    const barRatio = kwh / maxKwh
+                    const barPct = Math.max(1, Math.round(barRatio * 100))
+                    const bgSizePct = Math.round(100 / barRatio)
+                    const monthName = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2024, i, 1))
                     return (
-                      <div key={i} className="flex-1 flex flex-col items-center">
-                        <div className="text-[9px] text-brand-green font-semibold leading-tight tabular-nums">{eur.toFixed(2)} €</div>
-                        <div className="text-[9px] text-blue-600 leading-tight tabular-nums">{kwh.toFixed(0)} kWh</div>
+                      <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <div style={{ width: '32px', flexShrink: 0 }}>
+                          <span style={{ fontSize: '12px', color: '#6b7280', display: 'block', lineHeight: '16px', textAlign: 'right' }}>{monthName}</span>
+                        </div>
+                        <div style={{ flex: 1, height: '16px' }}>
+                          <div style={{
+                            height: '100%', borderRadius: '2px',
+                            width: `${barPct}%`,
+                            background: 'linear-gradient(to right, #2d9e4e, #2E87AC)',
+                            backgroundSize: `${bgSizePct}% 100%`,
+                          }} />
+                        </div>
+                        <div style={{ width: '80px', flexShrink: 0 }}>
+                          <span style={{ fontSize: '12px', color: '#2563eb', display: 'block', lineHeight: '16px', textAlign: 'right' }}>{kwh.toFixed(2)} kWh</span>
+                        </div>
+                        <div style={{ width: '56px', flexShrink: 0 }}>
+                          <span style={{ fontSize: '12px', fontWeight: '600', color: '#2d9e4e', display: 'block', lineHeight: '16px', textAlign: 'right' }}>{eur.toFixed(2)} €</span>
+                        </div>
                       </div>
                     )
                   })}
                 </div>
-                {/* Bars row — fixed height container, bars bottom-aligned */}
-                <div className="flex gap-2 items-end" style={{ height: '140px' }}>
-                  {results.monthlyData.map((m, i) => {
-                    const barH = Math.max(4, Math.round((m.E_m / maxKwh) * 136))
-                    return (
-                      <div key={i} className="flex-1 flex justify-center items-end h-full">
-                        <div className="w-4/5 bg-brand-green rounded-t" style={{ height: `${barH}px` }} />
-                      </div>
-                    )
-                  })}
-                </div>
-                {/* Month names */}
-                <div className="flex gap-2 mt-1 border-t border-gray-100 pt-1">
-                  {results.monthlyData.map((_, i) => (
-                    <div key={i} className="flex-1 text-center text-[10px] text-gray-500">
-                      {new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2024, i, 1))}
-                    </div>
-                  ))}
-                </div>
-                {/* Legend: annual totals, bold */}
-                <div className="flex gap-6 justify-center mt-3 text-sm">
-                  <span><span className="font-bold text-blue-700 tabular-nums">{results.annualKWh.toFixed(2)}</span> <span className="font-bold text-blue-700">kWh/{t.year}</span></span>
-                  <span><span className="font-bold text-brand-green tabular-nums">{results.annualSavings.toFixed(2)}</span> <span className="font-bold text-brand-green">€/{t.year}</span></span>
+
+                {/* Ralla + totales + branding */}
+                <div className="flex items-start gap-2 mt-2 pt-2 border-t-2 border-gray-400">
+                  <div className="w-8 flex-shrink-0" />
+                  <div className="flex-1" />
+                  <div className="w-20 text-right flex-shrink-0">
+                    <div className="text-sm font-bold text-blue-700 tabular-nums">{results.annualKWh.toFixed(2)}</div>
+                    <div className="text-xs font-bold text-blue-700">kWh/{t.year}</div>
+                  </div>
+                  <div className="w-14 text-right flex-shrink-0">
+                    <div className="text-sm font-bold text-brand-green tabular-nums">{results.annualSavings.toFixed(2)}</div>
+                    <div className="text-xs font-bold text-brand-green">€/{t.year}</div>
+                  </div>
                 </div>
               </div>
 
-              <button onClick={downloadChart}
-                className="mt-4 w-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
-                ⬇️ {t.labelDownloadImage}
-              </button>
+              {/* Botón descarga — fuera del área capturable */}
+              <div className="px-5 pb-5">
+                <button onClick={downloadChart}
+                  className="w-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
+                  ⬇️ {t.labelDownloadImage}
+                </button>
+              </div>
             </div>
           </div>
         )

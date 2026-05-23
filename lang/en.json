@@ -132,7 +132,9 @@
   "errorPvgisCode": "Error code",
   "labelMonthlyBreakdown": "View monthly breakdown",
   "labelMonthlyTitle": "Monthly breakdown",
+  "labelMonthlyHeading": "☀️ Your solar savings · Monthly breakdown",
   "labelDownloadImage": "Download image",
+  "downloadFilename": "ganavatios-monthly-breakdown.png",
   "tiltDescription": "Tap or drag to adjust",
   "azimuthDescription": "Tap or drag to orient"
 }
