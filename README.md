@@ -11,6 +11,7 @@ Calculadora web que estima el ahorro económico de una instalación de paneles s
 - Tres modos de tarifa: PVPC con precios reales REE, tramos 2.0TD, o precio fijo personalizado
 - Resultados: producción anual/mensual/diaria, ahorro económico, CO₂ evitado, amortización
 - Botón de reto para compartir tus resultados y comparar con otros
+- Burbuja de chat flotante con un asistente energético
 - Bilingüe ES/EN con redirección automática por idioma del navegador
 
 ## Stack
