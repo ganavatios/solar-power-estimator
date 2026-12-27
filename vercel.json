@@ -33,9 +33,9 @@
   ],
   "redirects": [
     {
-      "source": "/",
-      "has": [{ "type": "header", "key": "accept-language", "value": "^es" }],
-      "destination": "/es/",
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "(www\\.)?ganavatios\\.es" }],
+      "destination": "https://www.ganavatios.com/es/",
       "permanent": false
     },
     {

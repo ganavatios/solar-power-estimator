@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-La app estará en `http://localhost:3000`. La redirección automática por idioma lleva a `/es/` o `/en/` según el navegador.
+La app estará en `http://localhost:3000`, que redirige a `/en/`. La versión en castellano está en `/es/`.
 
 ## Scripts disponibles
 
@@ -30,8 +30,7 @@ Los textos de la interfaz están en `lang/es.json` y `lang/en.json`. Cada clave 
 
 1. Crear `lang/fr.json` copiando `lang/en.json` y traduciendo todos los valores (mantener las claves exactas)
 2. Crear `pages/fr/index.jsx` copiando `pages/en/index.jsx` y cambiando el locale a `'fr'`
-3. Añadir la redirección en `pages/index.jsx` para detectar el idioma `fr` del navegador
-4. Actualizar `vercel.json` si se quiere redirección automática por cabecera `accept-language`
+3. Si el idioma tiene dominio propio, añadir su redirección por `host` en `vercel.json`
 
 El componente `Calculator.jsx` carga las traducciones en base al locale que recibe como prop — no hace falta modificarlo.
 

@@ -12,7 +12,7 @@ Calculadora web que estima el ahorro económico de una instalación de paneles s
 - Resultados: producción anual/mensual/diaria, ahorro económico, CO₂ evitado, amortización
 - Botón de reto para compartir tus resultados y comparar con otros
 - Burbuja de chat flotante con un asistente energético
-- Bilingüe ES/EN con redirección automática por idioma del navegador
+- Bilingüe ES/EN: `ganavatios.com` abre en inglés y `ganavatios.es` en castellano
 
 ## Stack
 

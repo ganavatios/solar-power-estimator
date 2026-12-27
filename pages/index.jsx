@@ -5,8 +5,7 @@ export default function Root() {
   const router = useRouter()
 
   useEffect(() => {
-    const lang = navigator.language?.startsWith('es') ? 'es' : 'en'
-    router.replace(`/${lang}/`)
+    router.replace('/en/')
   }, [router])
 
   return (

@@ -3,7 +3,7 @@
 ```
 solar-power-estimator/
 ├── pages/
-│   ├── index.jsx            # Redirección raíz → /es/ o /en/ según navegador
+│   ├── index.jsx            # Redirección raíz → /en/
 │   ├── es/index.jsx         # Página en español
 │   ├── en/index.jsx         # Página en inglés
 │   ├── _app.jsx             # Wrapper Next.js (estilos globales + burbuja de chat)
@@ -22,7 +22,7 @@ solar-power-estimator/
 ├── next.config.js           # Config Next.js + inyección de versión/fecha
 ├── tailwind.config.js       # Config Tailwind CSS
 ├── postcss.config.js        # Config PostCSS
-├── vercel.json              # CORS headers, redirects por idioma, región fra1
+├── vercel.json              # CORS headers, redirects por dominio, región fra1
 └── package.json             # Versión, dependencias, scripts
 ```
 
@@ -30,7 +30,7 @@ solar-power-estimator/
 
 | URL | Archivo | Descripción |
 |-----|---------|-------------|
-| `/` | `pages/index.jsx` | Redirección automática por idioma |
+| `/` | `vercel.json` | Redirección a `/en/` (en `ganavatios.es`, cualquier ruta va a `/es/`) |
 | `/es/` | `pages/es/index.jsx` | Calculadora en español |
 | `/en/` | `pages/en/index.jsx` | Calculadora en inglés |
 | `/api/pvgis` | `pages/api/pvgis.js` | Proxy PVGIS (serverless function) |
