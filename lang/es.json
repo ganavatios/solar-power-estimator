@@ -138,6 +138,7 @@
   "tiltDescription": "Arrastra para ajustar la inclinación",
   "azimuthDescription": "Toca o arrastra para orientar",
   "hasBattery": "¿Tiene batería?",
+  "resultDataSourceFallback": "PVGIS no estaba disponible: estimación con datos de radiación de Open-Meteo (modelo simplificado, puede diferir algo de PVGIS).",
   "batteryCapacity": "Capacidad de la batería",
   "batteryCapacityPlaceholder": "Ej: 5000",
   "batteryCapacityHelp": "Se carga con el sol y se vacía cada día en las horas más caras de la electricidad",

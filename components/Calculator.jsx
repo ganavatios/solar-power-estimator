@@ -178,6 +178,7 @@ export default function Calculator({ lang }) {
       setProgress(100); setProgressMsg(t.completed)
       setResults({
         annualKWh, monthlyKWh, irradiance,
+        solarSource: data.meta?.source || 'pvgis',
         pricePerKWh: battery ? battery.withBattery / annualKWh : pricePerKWh,
         priceSource: battery ? 'battery' : priceSource,
         annualSavings: battery ? battery.withBattery : annualKWh * pricePerKWh,
@@ -835,10 +836,10 @@ export default function Calculator({ lang }) {
 
             {/* PVGIS — full width, subtle */}
             <div className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-2 flex items-center justify-between gap-3">
-              <p className="text-[10px] text-gray-400 leading-tight">{t.resultDataSource}</p>
-              <a href={t.pvgisUrl} target="_blank" rel="noopener noreferrer"
+              <p className="text-[10px] text-gray-400 leading-tight">{results.solarSource === 'open-meteo' ? t.resultDataSourceFallback : t.resultDataSource}</p>
+              <a href={results.solarSource === 'open-meteo' ? 'https://open-meteo.com/' : t.pvgisUrl} target="_blank" rel="noopener noreferrer"
                 className="text-[10px] text-gray-400 hover:text-gray-600 hover:underline whitespace-nowrap flex-shrink-0">
-                {t.viewCaseStudy} ↗
+                {results.solarSource === 'open-meteo' ? 'Open-Meteo' : t.viewCaseStudy} ↗
               </a>
             </div>
 
