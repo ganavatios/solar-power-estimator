@@ -136,5 +136,19 @@
   "labelDownloadImage": "Download image",
   "downloadFilename": "ganavatios-monthly-breakdown.png",
   "tiltDescription": "Tap or drag to adjust",
-  "azimuthDescription": "Tap or drag to orient"
+  "azimuthDescription": "Tap or drag to orient",
+  "hasBattery": "Has a battery?",
+  "batteryCapacity": "Battery capacity",
+  "batteryCapacityPlaceholder": "E.g.: 5000",
+  "batteryCapacityHelp": "It charges with the sun and is emptied every day during the most expensive electricity hours",
+  "alertInvalidBattery": "Please enter a valid battery capacity (Wh).",
+  "simulatingBattery": "Simulating the battery hour by hour...",
+  "labelBattery": "Battery",
+  "batteryExtraSavings": "Extra savings from the battery",
+  "batteryDischarged": "Energy supplied in expensive hours",
+  "batteryModelNote": "Hourly simulation: the battery charges with the sun and is emptied every day in the 4 most expensive hours after sunset (90% round-trip efficiency).",
+  "batteryNoGain": "With these prices the battery doesn't pay off: storing energy is not worth more than using it right away (e.g. with a fixed price).",
+  "batteryPriceYear": "Hourly PVPC prices from {year}.",
+  "errorBatteryTitle": "The battery could not be simulated",
+  "errorBatteryBody": "Hourly production or price data could not be retrieved. Try again in a few minutes or turn the battery off."
 }

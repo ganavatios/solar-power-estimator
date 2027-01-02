@@ -136,5 +136,19 @@
   "labelDownloadImage": "Descargar imagen",
   "downloadFilename": "ganavatios-desglose-mensual.png",
   "tiltDescription": "Arrastra para ajustar la inclinación",
-  "azimuthDescription": "Toca o arrastra para orientar"
+  "azimuthDescription": "Toca o arrastra para orientar",
+  "hasBattery": "¿Tiene batería?",
+  "batteryCapacity": "Capacidad de la batería",
+  "batteryCapacityPlaceholder": "Ej: 5000",
+  "batteryCapacityHelp": "Se carga con el sol y se vacía cada día en las horas más caras de la electricidad",
+  "alertInvalidBattery": "Por favor, introduce una capacidad de batería válida (Wh).",
+  "simulatingBattery": "Simulando la batería hora a hora...",
+  "labelBattery": "Batería",
+  "batteryExtraSavings": "Ahorro extra por la batería",
+  "batteryDischarged": "Energía aportada en horas caras",
+  "batteryModelNote": "Simulación horaria: la batería se carga con el sol y se vacía cada día en las 4 horas más caras tras la puesta de sol (rendimiento del 90 %).",
+  "batteryNoGain": "Con estos precios la batería no compensa: almacenar energía no sale más rentable que consumirla al momento (por ejemplo, con precio fijo).",
+  "batteryPriceYear": "Precios PVPC horarios de {year}.",
+  "errorBatteryTitle": "No se pudo simular la batería",
+  "errorBatteryBody": "No se pudieron obtener los datos horarios de producción o de precios. Inténtalo de nuevo en unos minutos o desactiva la batería."
 }

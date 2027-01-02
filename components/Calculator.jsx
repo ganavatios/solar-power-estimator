@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/router'
 import esT from '../lang/es.json'
 import enT from '../lang/en.json'
+import { simulateYear, tramosDayPrices, fixedDayPrices, pvpcDayPricesFn } from '../lib/battery'
 
 const MapComponent = dynamic(() => import('./Map'), { ssr: false })
 const TRANSLATIONS = { es: esT, en: enT }
@@ -38,6 +39,8 @@ export default function Calculator({ lang }) {
   const [isGettingLocation, setIsGettingLocation] = useState(false)
   const [challengeCopied, setChallengeCopied] = useState(false)
   const [installationCost, setInstallationCost] = useState('')
+  const [hasBattery, setHasBattery] = useState(false)
+  const [batteryWh, setBatteryWh] = useState('')
 
   const tramosWeighted = (0.23 * pricePunta + 0.23 * priceLlano + 0.54 * priceValle)
 
@@ -111,6 +114,7 @@ export default function Calculator({ lang }) {
   async function calculate() {
     if (!selectedLat || !selectedLng) { alert(t.alertSelectLocation); return }
     if (!panelPower || Number(panelPower) <= 0) { alert(t.alertInvalidPower); return }
+    if (hasBattery && !(Number(batteryWh) > 0)) { alert(t.alertInvalidBattery); return }
 
     setIsCalculating(true); setResults(null); setError(null); setProgress(0); setPvpcFailed(false)
     setProgressMsg(t.calculating)
@@ -165,9 +169,26 @@ export default function Calculator({ lang }) {
       const monthlyData = data.outputs?.monthly?.fixed || []
       if (annualKWh === 0) throw new Error(t.errorZeroProduction)
 
+      let battery = null
+      if (hasBattery) {
+        setProgress(92); setProgressMsg(t.simulatingBattery)
+        battery = await simulateBattery(params, annualKWh)
+      }
+
       setProgress(100); setProgressMsg(t.completed)
       setResults({
-        annualKWh, monthlyKWh, irradiance, pricePerKWh, priceSource, annualSavings: annualKWh * pricePerKWh,
+        annualKWh, monthlyKWh, irradiance,
+        pricePerKWh: battery ? battery.withBattery / annualKWh : pricePerKWh,
+        priceSource: battery ? 'battery' : priceSource,
+        annualSavings: battery ? battery.withBattery : annualKWh * pricePerKWh,
+        monthlyEur: battery?.monthlyWithBattery || null,
+        battery: battery && {
+          capacityWh: Number(batteryWh),
+          extraSavings: battery.withBattery - battery.withoutBattery,
+          chargedKWh: battery.charged,
+          dischargedKWh: battery.discharged,
+          priceYear: battery.priceYear,
+        },
         co2Avoided: Math.round(annualKWh * 0.22),
         monthlyData,
         snapLat: selectedLat, snapLng: selectedLng, snapPower: Number(panelPower),
@@ -185,6 +206,49 @@ export default function Calculator({ lang }) {
         setError(err.message || '__GENERIC__')
       }
     }
+  }
+
+  async function fetchJson(url, timeoutMs) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const r = await fetch(url, { signal: controller.signal })
+      if (!r.ok) throw new Error('__BATTERY_DATA__')
+      return await r.json()
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  // Hourly simulation: the battery charges with solar energy and is emptied every day in the most expensive hours
+  async function simulateBattery(pvgisParams, annualKWh) {
+    const [hourly, pvpc] = await Promise.all([
+      fetchJson(`/api/pvgis-hourly?${pvgisParams}`, 20000),
+      tariffType === 'pvpc' ? fetchJson('/api/pvpc-hourly', 20000).catch((e) => { setPvpcFailed(true); throw e }) : null,
+    ])
+
+    // Align the hourly series with the annual production shown in the results
+    const hourlyTotal = Object.values(hourly.days).reduce((acc, day) => acc + day.reduce((a, b) => a + b, 0), 0)
+    if (!(hourlyTotal > 0)) throw new Error('__BATTERY_DATA__')
+    const scale = annualKWh / hourlyTotal
+    const productionByDay = Object.fromEntries(
+      Object.entries(hourly.days).map(([key, day]) => [key, day.map(v => v * scale)])
+    )
+
+    let year = new Date().getFullYear()
+    let dayPricesFn
+    if (tariffType === 'pvpc') {
+      year = pvpc.year
+      dayPricesFn = pvpcDayPricesFn(pvpc.days)
+    } else if (tariffType === 'tramos') {
+      const tramos = { punta: pricePunta, llano: priceLlano, valle: priceValle }
+      dayPricesFn = (date) => tramosDayPrices(date, tramos)
+    } else {
+      const fixed = parseFloat(priceFixed)
+      dayPricesFn = () => fixedDayPrices(fixed)
+    }
+
+    return { ...simulateYear({ year, productionByDay, dayPricesFn, capacityKWh: Number(batteryWh) / 1000 }), priceYear: tariffType === 'pvpc' ? year : null }
   }
 
   async function downloadChart() {
@@ -233,7 +297,7 @@ export default function Calculator({ lang }) {
 
     data.forEach((m, i) => {
       const kwh = m.E_m
-      const eur = kwh * results.pricePerKWh
+      const eur = results.monthlyEur ? results.monthlyEur[i] : kwh * results.pricePerKWh
       const monthName = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2024, i, 1))
       const midY = padTop + i * rowH + rowH / 2
 
@@ -459,6 +523,30 @@ export default function Calculator({ lang }) {
 
             </div>
 
+            {/* Batería */}
+            <div className="bg-gray-50 rounded-xl p-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-gray-500">{t.hasBattery}</span>
+                <button type="button" role="switch" aria-checked={hasBattery} aria-label={t.hasBattery}
+                  onClick={() => setHasBattery(v => !v)}
+                  className={`relative w-10 h-6 flex-shrink-0 rounded-full transition-colors ${hasBattery ? 'bg-brand-green' : 'bg-gray-300'}`}>
+                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${hasBattery ? 'translate-x-4' : ''}`} />
+                </button>
+              </div>
+              {hasBattery && (
+                <div className="mt-3">
+                  <p className="text-xs text-gray-500 mb-1.5">{t.batteryCapacity}</p>
+                  <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-brand-green/50 focus-within:border-brand-green">
+                    <input type="number" value={batteryWh} onChange={(e) => setBatteryWh(e.target.value)}
+                      placeholder={t.batteryCapacityPlaceholder} min="0" step="100"
+                      className="flex-1 min-w-0 px-2 py-1.5 text-sm focus:outline-none bg-transparent" />
+                    <span className="px-2 py-1.5 text-xs text-gray-400 bg-gray-50 border-l border-gray-200 select-none">Wh</span>
+                  </div>
+                  <p className="text-[10px] text-gray-400 mt-1 leading-tight">{t.batteryCapacityHelp}</p>
+                </div>
+              )}
+            </div>
+
             {/* Coste instalación */}
             <div className="bg-gray-50 rounded-xl p-3">
               <p className="text-xs text-gray-500 mb-1.5">{t.installationCost}</p>
@@ -570,6 +658,8 @@ export default function Calculator({ lang }) {
               <><p className="font-semibold text-red-600 mb-1">🌊 {t.errorOverTheSea}</p><p className="text-sm text-gray-600">{t.errorOverTheSeaTip}</p></>
             ) : error === '__TIMEOUT__' ? (
               <><p className="font-semibold text-red-600 mb-1">⏱ {t.errorTimeout}</p><p className="text-sm text-gray-600">{t.errorTimeoutTip}</p></>
+            ) : error === '__BATTERY_DATA__' ? (
+              <><p className="font-semibold text-red-600 mb-1">🔋 {t.errorBatteryTitle}</p><p className="text-sm text-gray-600">{t.errorBatteryBody}</p></>
             ) : (error.startsWith('__PVGIS_HTTP__') || error === '__PVGIS_NETWORK__') ? (
               <>
                 <p className="font-semibold text-red-700 mb-2">⚠️ {t.errorPvgisTitle}</p>
@@ -626,6 +716,35 @@ export default function Calculator({ lang }) {
                 {results.priceSource === 'historical-average' && ` · PVPC`}
               </p>
             </div>
+
+            {/* Battery */}
+            {results.battery && (
+              <div className="bg-teal-50 border border-teal-200 rounded-2xl p-4">
+                <p className="text-xs font-semibold text-teal-600 uppercase tracking-wider mb-3">🔋 {t.labelBattery} · {results.battery.capacityWh} Wh</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-[10px] text-teal-600">{t.batteryExtraSavings}</p>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-xl font-bold text-teal-700 tabular-nums">{results.battery.extraSavings.toFixed(2)}</span>
+                      <span className="text-xl font-bold text-teal-700">€</span>
+                      <span className="text-xs text-teal-500">/{t.year}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-teal-600">{t.batteryDischarged}</p>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-xl font-bold text-teal-700 tabular-nums">{results.battery.dischargedKWh.toFixed(0)}</span>
+                      <span className="text-xl font-bold text-teal-700">kWh</span>
+                      <span className="text-xs text-teal-500">/{t.year}</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[10px] text-gray-400 mt-2 border-t border-teal-100 pt-2 leading-tight">
+                  {results.battery.chargedKWh === 0 ? t.batteryNoGain : t.batteryModelNote}
+                  {results.battery.priceYear && ` ${t.batteryPriceYear.replace('{year}', results.battery.priceYear)}`}
+                </p>
+              </div>
+            )}
 
             {/* Monthly breakdown button */}
             {results.monthlyData.length > 0 && (
@@ -697,6 +816,12 @@ export default function Calculator({ lang }) {
                         <p className="text-lg font-bold text-gray-600 tabular-nums">{value}</p>
                       </div>
                     ))}
+                    {results.battery && (
+                      <div className="col-span-2 bg-white rounded-xl p-2 text-center">
+                        <p className="text-[10px] text-gray-400">{t.labelBattery}</p>
+                        <p className="text-lg font-bold text-gray-600 tabular-nums">{results.battery.capacityWh} Wh</p>
+                      </div>
+                    )}
                     {results.snapInstallationCost && (
                       <div className="col-span-2 bg-white rounded-xl p-2 text-center">
                         <p className="text-[10px] text-gray-400">{t.installationCost}</p>
@@ -775,7 +900,7 @@ export default function Calculator({ lang }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                   {results.monthlyData.map((m, i) => {
                     const kwh = m.E_m
-                    const eur = kwh * results.pricePerKWh
+                    const eur = results.monthlyEur ? results.monthlyEur[i] : kwh * results.pricePerKWh
                     const barRatio = kwh / maxKwh
                     const barPct = Math.max(1, Math.round(barRatio * 100))
                     const bgSizePct = Math.round(100 / barRatio)
