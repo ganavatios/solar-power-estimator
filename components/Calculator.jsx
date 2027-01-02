@@ -721,7 +721,8 @@ export default function Calculator({ lang }) {
             {/* Battery */}
             {results.battery && (
               <div className="bg-teal-50 border border-teal-200 rounded-2xl p-4">
-                <p className="text-xs font-semibold text-teal-600 uppercase tracking-wider mb-3">🔋 {t.labelBattery} · {results.battery.capacityWh} Wh</p>
+                <p className="text-xs font-semibold text-teal-600 uppercase tracking-wider mb-1">🔋 {t.labelBattery} · {results.battery.capacityWh} Wh</p>
+                <p className="text-[11px] font-medium text-teal-700 mb-3">{t.batteryIncludedInTotal}</p>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-[10px] text-teal-600">{t.batteryExtraSavings}</p>

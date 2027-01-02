@@ -146,6 +146,7 @@
   "simulatingBattery": "Simulando la batería hora a hora...",
   "labelBattery": "Batería",
   "batteryExtraSavings": "Ahorro extra por la batería",
+  "batteryIncludedInTotal": "✔ Este ahorro ya está incluido en el ahorro total estimado.",
   "batteryDischarged": "Energía aportada en horas caras",
   "batteryModelNote": "Simulación horaria: la batería se carga con todos los paneles desde que sale el sol (mientras carga no se ahorra de la red); una vez llena, la producción se consume directamente. Se vacía cada día en las 4 horas más caras restantes (rendimiento del 90 %).",
   "batteryNoGain": "Con estos precios la batería no compensa: mientras se carga no se ahorra de la red y la energía almacenada no se aprovecha en horas más caras (por ejemplo, con precio fijo).",
