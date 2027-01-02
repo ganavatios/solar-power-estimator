@@ -147,8 +147,8 @@
   "labelBattery": "Battery",
   "batteryExtraSavings": "Extra savings from the battery",
   "batteryDischarged": "Energy supplied in expensive hours",
-  "batteryModelNote": "Hourly simulation: the battery charges with the sun and is emptied every day in the 4 most expensive hours after sunset (90% round-trip efficiency).",
-  "batteryNoGain": "With these prices the battery doesn't pay off: storing energy is not worth more than using it right away (e.g. with a fixed price).",
+  "batteryModelNote": "Hourly simulation: the battery charges with all the panel output from sunrise (nothing is saved from the grid while it charges); once full, production is consumed directly. It is emptied every day in the 4 most expensive remaining hours (90% round-trip efficiency).",
+  "batteryNoGain": "With these prices the battery doesn't pay off: nothing is saved from the grid while it charges and the stored energy isn't used in more expensive hours (e.g. with a fixed price).",
   "batteryPriceYear": "Hourly PVPC prices from {year}.",
   "errorBatteryTitle": "The battery could not be simulated",
   "errorBatteryBody": "Hourly production or price data could not be retrieved. Try again in a few minutes or turn the battery off."

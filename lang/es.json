@@ -147,8 +147,8 @@
   "labelBattery": "Batería",
   "batteryExtraSavings": "Ahorro extra por la batería",
   "batteryDischarged": "Energía aportada en horas caras",
-  "batteryModelNote": "Simulación horaria: la batería se carga con el sol y se vacía cada día en las 4 horas más caras tras la puesta de sol (rendimiento del 90 %).",
-  "batteryNoGain": "Con estos precios la batería no compensa: almacenar energía no sale más rentable que consumirla al momento (por ejemplo, con precio fijo).",
+  "batteryModelNote": "Simulación horaria: la batería se carga con todos los paneles desde que sale el sol (mientras carga no se ahorra de la red); una vez llena, la producción se consume directamente. Se vacía cada día en las 4 horas más caras restantes (rendimiento del 90 %).",
+  "batteryNoGain": "Con estos precios la batería no compensa: mientras se carga no se ahorra de la red y la energía almacenada no se aprovecha en horas más caras (por ejemplo, con precio fijo).",
   "batteryPriceYear": "Precios PVPC horarios de {year}.",
   "errorBatteryTitle": "No se pudo simular la batería",
   "errorBatteryBody": "No se pudieron obtener los datos horarios de producción o de precios. Inténtalo de nuevo en unos minutos o desactiva la batería."

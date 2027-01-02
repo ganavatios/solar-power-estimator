@@ -741,7 +741,7 @@ export default function Calculator({ lang }) {
                   </div>
                 </div>
                 <p className="text-[10px] text-gray-400 mt-2 border-t border-teal-100 pt-2 leading-tight">
-                  {results.battery.chargedKWh === 0 ? t.batteryNoGain : t.batteryModelNote}
+                  {results.battery.extraSavings <= 0 ? t.batteryNoGain : t.batteryModelNote}
                   {results.battery.priceYear && ` ${t.batteryPriceYear.replace('{year}', results.battery.priceYear)}`}
                 </p>
               </div>
